@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Result Manager</title>
+  <style>
+    :root {
+      --paper: #fbfaf7;
+      --ink: #1b2a41;
+      --muted: #5c6b80;
+      --line: #d9dde3;
+      --pass: #1d7a4d;
+      --fail: #b3261e;
+      --top: #fff3c4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 2rem; margin: 0 0 4px; }
+    h2 { font-size: 1.25rem; margin: 36px 0 12px; }
+    p.sub { margin: 0 0 24px; color: var(--muted); }
+    label { display: block; font-weight: bold; margin-bottom: 6px; }
+    textarea {
+      width: 100%; min-height: 150px; padding: 12px;
+      font: 0.95rem/1.5 ui-monospace, Consolas, monospace;
+      border: 1px solid var(--line); border-radius: 4px;
+      background: #fff; color: var(--ink);
+    }
+    .hint { font-size: 0.9rem; color: var(--muted); margin: 6px 0 14px; }
+    button {
+      font: inherit; font-weight: bold; padding: 10px 22px;
+      background: var(--ink); color: #fff; border: 0; border-radius: 4px; cursor: pointer;
+    }
+    button:focus-visible, textarea:focus-visible { outline: 3px solid #4a7bd0; outline-offset: 2px; }
+    .errors { background: #fdecea; border-left: 4px solid var(--fail); padding: 10px 16px; margin: 20px 0; }
+    .errors p { margin: 2px 0; }
+    .topper { background: var(--top); border-left: 4px solid #c9a227; padding: 10px 16px; margin: 24px 0 0; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th { font-size: 0.9rem; border-bottom: 2px solid var(--ink); }
+    tr.top td { background: var(--top); }
+    .pass { color: var(--pass); font-weight: bold; }
+    .fail { color: var(--fail); font-weight: bold; }
+    ul.avg { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Student Result Manager</h1>
+  <p class="sub">Students ke marks likhein aur total, percentage, grade aur rank dekhein.</p>
+
+  <form method="post">
+    <label for="students">Students ka data</label>
+    <textarea id="students" name="students" spellcheck="false">{{ text }}</textarea>
+    <p class="hint">
+      Har line mein ek student: naam, phir marks (100 mein se) is order mein:
+      {{ subjects | join(", ") }}.
+    </p>
+    <button type="submit">Result nikalein</button>
+  </form>
+
+  {% if errors %}
+  <div class="errors" role="alert">
+    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if students %}
+    <div class="topper">
+      <strong>Topper:</strong> {{ toppers | join(", ") }}
+    </div>
+
+    <h2>Result</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th><th>Naam</th>
+            {% for subject in subjects %}<th>{{ subject }}</th>{% endfor %}
+            <th>Total</th><th>%</th><th>Grade</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr class="{{ 'top' if s.name in toppers else '' }}">
+            <td>{{ s.rank }}</td>
+            <td>{{ s.name }}</td>
+            {% for mark in s.marks %}<td>{{ mark }}</td>{% endfor %}
+            <td>{{ s.total }}</td>
+            <td>{{ s.percentage }}</td>
+            <td class="{{ 'fail' if s.grade == 'Fail' else 'pass' }}">{{ s.grade }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Class average (subject-wise)</h2>
+    <ul class="avg">
+      {% for subject, avg in averages.items() %}
+        <li><strong>{{ subject }}:</strong> {{ avg }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</main>
+</body>
+</html>
