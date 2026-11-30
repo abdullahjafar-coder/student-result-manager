@@ -27,20 +27,27 @@
     h2 { font-size: 1.25rem; margin: 36px 0 12px; }
     p.sub { margin: 0 0 24px; color: var(--muted); }
     label { display: block; font-weight: bold; margin-bottom: 6px; }
-    textarea {
-      width: 100%; min-height: 150px; padding: 12px;
-      font: 0.95rem/1.5 ui-monospace, Consolas, monospace;
+    input[type="text"] {
+      width: 100%; max-width: 420px; padding: 10px 12px;
+      font: 1rem/1.5 inherit; font-family: inherit;
       border: 1px solid var(--line); border-radius: 4px;
       background: #fff; color: var(--ink);
     }
     .hint { font-size: 0.9rem; color: var(--muted); margin: 6px 0 14px; }
-    button {
+    .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button, a.btn {
       font: inherit; font-weight: bold; padding: 10px 22px;
-      background: var(--ink); color: #fff; border: 0; border-radius: 4px; cursor: pointer;
+      background: var(--ink); color: #fff; border: 0; border-radius: 4px;
+      cursor: pointer; text-decoration: none; display: inline-block;
     }
-    button:focus-visible, textarea:focus-visible { outline: 3px solid #4a7bd0; outline-offset: 2px; }
-    .errors { background: #fdecea; border-left: 4px solid var(--fail); padding: 10px 16px; margin: 20px 0; }
+    button.secondary, a.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
+    button:focus-visible, input:focus-visible, a.btn:focus-visible { outline: 3px solid #4a7bd0; outline-offset: 2px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 20px 22px; }
+    .progress { font-size: 0.9rem; color: var(--muted); margin: 0 0 6px; }
+    .errors { background: #fdecea; border-left: 4px solid var(--fail); padding: 10px 16px; margin: 0 0 16px; }
     .errors p { margin: 2px 0; }
+    .entered { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
+    .added { margin-top: 22px; color: var(--muted); font-size: 0.95rem; }
     .topper { background: var(--top); border-left: 4px solid #c9a227; padding: 10px 16px; margin: 24px 0 0; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; background: #fff; }
@@ -56,25 +63,66 @@
 <body>
 <main>
   <h1>Student Result Manager</h1>
-  <p class="sub">Students ke marks likhein aur total, percentage, grade aur rank dekhein.</p>
 
-  <form method="post">
-    <label for="students">Students ka data</label>
-    <textarea id="students" name="students" spellcheck="false">{{ text }}</textarea>
-    <p class="hint">
-      Har line mein ek student: naam, phir marks (100 mein se) is order mein:
-      {{ subjects | join(", ") }}.
-    </p>
-    <button type="submit">Result nikalein</button>
-  </form>
+  {# ---------- STEP 1: Naam ---------- #}
+  {% if step == "name" %}
+    <p class="sub">Pehle student ka naam likhein, phir har subject ke marks ek ek kar ke.</p>
+    <div class="card">
+      {% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
+      <form method="post">
+        <input type="hidden" name="step" value="name">
+        <label for="name">Student ka naam</label>
+        <input type="text" id="name" name="name" value="{{ value }}"
+               maxlength="{{ max_name_length }}" autocomplete="off" autofocus>
+        <p class="hint">Sirf letters aur space (number ya symbol nahi).</p>
+        <div class="buttons"><button type="submit">Aage</button></div>
+      </form>
+    </div>
+    {% if saved_names %}
+      <p class="added"><strong>Ab tak add hue:</strong> {{ saved_names | join(", ") }}</p>
+    {% endif %}
 
-  {% if errors %}
-  <div class="errors" role="alert">
-    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
-  </div>
-  {% endif %}
+  {# ---------- STEP 2: Subject-wise marks ---------- #}
+  {% elif step == "marks" %}
+    <p class="sub">Student: <strong>{{ name }}</strong></p>
+    <div class="card">
+      <p class="progress">Subject {{ position }} / {{ subjects | length }}</p>
+      {% if entered %}
+        <p class="entered">
+          {% for mark in entered %}{{ subjects[loop.index0] }}: {{ mark }}{% if not loop.last %} &nbsp;|&nbsp; {% endif %}{% endfor %}
+        </p>
+      {% endif %}
+      {% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
+      <form method="post">
+        <input type="hidden" name="step" value="marks">
+        <label for="mark">{{ subject }} ke marks</label>
+        <input type="text" id="mark" name="mark" value="{{ value }}"
+               inputmode="decimal" autocomplete="off" autofocus>
+        <p class="hint">0 se {{ max_marks }} ke darmiyan number likhein.</p>
+        <div class="buttons"><button type="submit">{{ "Student mukammal karein" if position == subjects | length else "Agla subject" }}</button></div>
+      </form>
+    </div>
 
-  {% if students %}
+  {# ---------- STEP 3: Aur student? ---------- #}
+  {% elif step == "more" %}
+    <p class="sub">Student ka data mukammal ho gaya.</p>
+    <div class="card">
+      <p><strong>Ab tak add hue ({{ saved_names | length }}):</strong> {{ saved_names | join(", ") }}</p>
+      <form method="post">
+        <input type="hidden" name="step" value="more">
+        <div class="buttons">
+          {% if can_add_more %}
+            <button type="submit" name="action" value="add" class="secondary">Aur student add karein</button>
+          {% endif %}
+          <button type="submit" name="action" value="result">Result dikhayein</button>
+        </div>
+      </form>
+    </div>
+
+  {# ---------- STEP 4: Result ---------- #}
+  {% elif step == "result" %}
+    <p class="sub">Total, percentage, grade aur rank.</p>
+
     <div class="topper">
       <strong>Topper:</strong> {{ toppers | join(", ") }}
     </div>
@@ -110,6 +158,10 @@
         <li><strong>{{ subject }}:</strong> {{ avg }}</li>
       {% endfor %}
     </ul>
+
+    <div class="buttons" style="margin-top: 32px;">
+      <a class="btn" href="{{ url_for('reset') }}">Naya result shuru karein</a>
+    </div>
   {% endif %}
 </main>
 </body>
