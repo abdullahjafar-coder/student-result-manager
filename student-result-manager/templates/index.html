@@ -64,29 +64,29 @@
 <main>
   <h1>Student Result Manager</h1>
 
-  {# ---------- STEP 1: Naam ---------- #}
+  {# ---------- STEP 1: Name ---------- #}
   {% if step == "name" %}
-    <p class="sub">Pehle student ka naam likhein, phir har subject ke marks ek ek kar ke.</p>
+    <p class="sub">First enter the student's name, then enter the marks one subject at a time.</p>
     <div class="card">
       {% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
       <form method="post">
         <input type="hidden" name="step" value="name">
-        <label for="name">Student ka naam</label>
+        <label for="name">Student name</label>
         <input type="text" id="name" name="name" value="{{ value }}"
                maxlength="{{ max_name_length }}" autocomplete="off" autofocus>
-        <p class="hint">Sirf letters aur space (number ya symbol nahi).</p>
-        <div class="buttons"><button type="submit">Aage</button></div>
+        <p class="hint">Letters and spaces only (no numbers or symbols).</p>
+        <div class="buttons"><button type="submit">Next</button></div>
       </form>
     </div>
     {% if saved_names %}
-      <p class="added"><strong>Ab tak add hue:</strong> {{ saved_names | join(", ") }}</p>
+      <p class="added"><strong>Added so far:</strong> {{ saved_names | join(", ") }}</p>
     {% endif %}
 
   {# ---------- STEP 2: Subject-wise marks ---------- #}
   {% elif step == "marks" %}
     <p class="sub">Student: <strong>{{ name }}</strong></p>
     <div class="card">
-      <p class="progress">Subject {{ position }} / {{ subjects | length }}</p>
+      <p class="progress">Subject {{ position }} of {{ subjects | length }}</p>
       {% if entered %}
         <p class="entered">
           {% for mark in entered %}{{ subjects[loop.index0] }}: {{ mark }}{% if not loop.last %} &nbsp;|&nbsp; {% endif %}{% endfor %}
@@ -95,33 +95,33 @@
       {% if error %}<div class="errors" role="alert"><p>{{ error }}</p></div>{% endif %}
       <form method="post">
         <input type="hidden" name="step" value="marks">
-        <label for="mark">{{ subject }} ke marks</label>
+        <label for="mark">{{ subject }} marks</label>
         <input type="text" id="mark" name="mark" value="{{ value }}"
                inputmode="decimal" autocomplete="off" autofocus>
-        <p class="hint">0 se {{ max_marks }} ke darmiyan number likhein.</p>
-        <div class="buttons"><button type="submit">{{ "Student mukammal karein" if position == subjects | length else "Agla subject" }}</button></div>
+        <p class="hint">Enter a number between 0 and {{ max_marks }}.</p>
+        <div class="buttons"><button type="submit">{{ "Finish student" if position == subjects | length else "Next subject" }}</button></div>
       </form>
     </div>
 
-  {# ---------- STEP 3: Aur student? ---------- #}
+  {# ---------- STEP 3: Add another student? ---------- #}
   {% elif step == "more" %}
-    <p class="sub">Student ka data mukammal ho gaya.</p>
+    <p class="sub">This student's data is complete.</p>
     <div class="card">
-      <p><strong>Ab tak add hue ({{ saved_names | length }}):</strong> {{ saved_names | join(", ") }}</p>
+      <p><strong>Added so far ({{ saved_names | length }}):</strong> {{ saved_names | join(", ") }}</p>
       <form method="post">
         <input type="hidden" name="step" value="more">
         <div class="buttons">
           {% if can_add_more %}
-            <button type="submit" name="action" value="add" class="secondary">Aur student add karein</button>
+            <button type="submit" name="action" value="add" class="secondary">Add another student</button>
           {% endif %}
-          <button type="submit" name="action" value="result">Result dikhayein</button>
+          <button type="submit" name="action" value="result">Show result</button>
         </div>
       </form>
     </div>
 
   {# ---------- STEP 4: Result ---------- #}
   {% elif step == "result" %}
-    <p class="sub">Total, percentage, grade aur rank.</p>
+    <p class="sub">Total, percentage, grade and rank.</p>
 
     <div class="topper">
       <strong>Topper:</strong> {{ toppers | join(", ") }}
@@ -132,7 +132,7 @@
       <table>
         <thead>
           <tr>
-            <th>Rank</th><th>Naam</th>
+            <th>Rank</th><th>Name</th>
             {% for subject in subjects %}<th>{{ subject }}</th>{% endfor %}
             <th>Total</th><th>%</th><th>Grade</th>
           </tr>
@@ -160,7 +160,7 @@
     </ul>
 
     <div class="buttons" style="margin-top: 32px;">
-      <a class="btn" href="{{ url_for('reset') }}">Naya result shuru karein</a>
+      <a class="btn" href="{{ url_for('reset') }}">Start a new result</a>
     </div>
   {% endif %}
 </main>
